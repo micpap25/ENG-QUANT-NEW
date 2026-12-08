@@ -1,4 +1,4 @@
-from eng_quant.generators import toy_problem_to_json_reduced
+from eng_quant.generators import mps_to_json, toy_problem_to_json_reduced
 from eng_quant.ipm import (
     ipm_solve,
     ipm_solve_fo,
@@ -11,6 +11,7 @@ from eng_quant.relaxers import quadratic_lin_approx_no_surrogate
 
 
 def test_public_imports():
+    assert callable(mps_to_json)
     assert callable(toy_problem_to_json_reduced)
     assert callable(quadratic_lin_approx_no_surrogate)
     assert all(

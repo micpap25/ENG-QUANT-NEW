@@ -4,12 +4,16 @@ from gurobipy import GRB
 
 # Take in an LP from a JSON and solve it
 # Use this to benchmark the linear approximation
-def solve_lp_return_x(f_name: str = "linear_approx.json",
-                verbose: bool = False) -> tuple[float | None, float | None, float | None]:
+def solve_lp_return_x(
+    f_name: str = "linear_approx.json",
+    solve: bool = True,
+    verbose: bool = False,
+) -> tuple[float | None, float | None, float | None]:
     """Solve a linear model JSON with Gurobi.
 
     Return objective, runtime, and primal values; ``verbose`` controls variable
-    and solver-quality output.
+    and solver-quality output. If ``solve`` is false, write ``model.mps`` and
+    return ``(None, None, None)`` without optimizing.
     """
     with open(f_name, 'r', encoding='utf-8') as file:
         data = json.load(file)
@@ -74,11 +78,15 @@ def solve_lp_return_x(f_name: str = "linear_approx.json",
         else:
             m.addConstr(a >= constraint_data["lower"], constraint_name)
 
-    # # Print the presolved problem
+    # Write the constructed model for MPS conversion.
     m.write("model.mps")
     # pre_m = m.presolve()
     # pre_m.printStats()
     # pre_m.write("presolved_model.lp")
+
+    if not solve:
+        m.dispose()
+        return (None, None, None)
 
     # solve the problem
     m.optimize()
@@ -95,10 +103,13 @@ def solve_lp_return_x(f_name: str = "linear_approx.json",
 
         return m.ObjVal, m.Runtime, m.X
 
-def solve_lp(f_name: str = "linear_approx.json",
-                        verbose: bool = False) -> tuple[float | None, float | None]:
-    """Return only the objective and runtime from :func:`solve_lp_return_x`."""
-    val, time, _ = solve_lp_return_x(f_name=f_name, verbose=verbose)
+def solve_lp(
+    f_name: str = "linear_approx.json",
+    solve: bool = True,
+    verbose: bool = False,
+) -> tuple[float | None, float | None]:
+    """Return objective and runtime; with ``solve=False``, only write the MPS."""
+    val, time, _ = solve_lp_return_x(f_name=f_name, verbose=verbose, solve=solve)
     return val, time
 
 if __name__ == "__main__":

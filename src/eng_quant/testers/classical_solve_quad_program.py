@@ -3,12 +3,16 @@ import gurobipy as gp
 from gurobipy import GRB
 
 # Take in a QCP from a JSON and solve it
-def solve_qcp_return_x(f_name: str,
-                        verbose: bool = False) -> tuple[float | None, float | None, float | None]:
+def solve_qcp_return_x(
+    f_name: str,
+    solve: bool = True,
+    verbose: bool = False,
+) -> tuple[float | None, float | None, float | None]:
     """Solve a quadratic model JSON with Gurobi.
 
     Return objective, runtime, and primal values; ``verbose`` prints the
-    variable values.
+    variable values. If ``solve`` is false, write ``model.mps`` and return
+    ``(None, None, None)`` without optimizing.
     """
     with open(f_name, 'r', encoding='utf-8') as file:
         data = json.load(file)
@@ -76,8 +80,12 @@ def solve_qcp_return_x(f_name: str,
         else:
             m.addConstr(a >= constraint_data["lower"], constraint_name)
 
-    # Print the presolved problem
-    m.write("model.lp")
+    # Write the constructed model for MPS conversion.
+    m.write("model.mps")
+    if not solve:
+        m.dispose()
+        return (None, None, None)
+
     pre_m = m.presolve()
     pre_m.printStats()
     pre_m.write("presolved_model.lp")
@@ -95,10 +103,13 @@ def solve_qcp_return_x(f_name: str,
 
         return m.ObjVal, m.Runtime, m.X
 
-def solve_qcp(f_name: str = "linear_approx.json",
-                        verbose: bool = False) -> tuple[float | None, float | None]:
-    """Return only the objective and runtime from :func:`solve_qcp_return_x`."""
-    val, time, _ = solve_qcp_return_x(f_name=f_name, verbose=verbose)
+def solve_qcp(
+    f_name: str = "linear_approx.json",
+    solve: bool = True,
+    verbose: bool = False,
+) -> tuple[float | None, float | None]:
+    """Return objective and runtime; with ``solve=False``, only write the MPS."""
+    val, time, _ = solve_qcp_return_x(f_name=f_name, verbose=verbose, solve=solve)
     return val, time
 
 
