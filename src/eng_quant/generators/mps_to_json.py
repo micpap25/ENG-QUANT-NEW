@@ -52,8 +52,9 @@ def mps_to_json(f_in: str = "model.mps", f_out: str | None = None) -> None:
     """Convert a linear or quadratic MPS model to ENG-QUANT JSON.
 
     If ``f_out`` is omitted, the JSON file is written beside ``f_in`` with a
-    ``.json`` extension. Multiple objectives, general/SOS constraints, and
-    variable types unsupported by the JSON schema are rejected.
+    ``.json`` extension. Quadratic objectives, multiple objectives,
+    general/SOS constraints, and variable types unsupported by the JSON
+    schema are rejected.
     """
     mps_path = Path(f_in)
     json_path = Path(f_out) if f_out is not None else mps_path.with_suffix(".json")
@@ -67,6 +68,10 @@ def mps_to_json(f_in: str = "model.mps", f_out: str | None = None) -> None:
         )
 
     objective = model.getObjective()
+    quadratic_objective = _quadratic_terms(objective)
+    if quadratic_objective:
+        model.dispose()
+        raise ValueError("MPS models with quadratic objectives are not supported")
 
     variables = {}
     for variable in model.getVars():
@@ -157,7 +162,7 @@ def mps_to_json(f_in: str = "model.mps", f_out: str | None = None) -> None:
                 "expr": {
                     "constant": float(model.ObjCon),
                     "linear": _linear_terms(objective),
-                    "quadratic": _quadratic_terms(objective),
+                    "quadratic": quadratic_objective,
                     "nonlinear": None,
                 },
             }

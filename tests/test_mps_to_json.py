@@ -213,10 +213,7 @@ def test_quadratic_mps_round_trip(tmp_path):
     model.Params.OutputFlag = 0
     x = model.addVar(lb=-2, ub=2, name="x")
     y = model.addVar(lb=0, ub=3, name="y")
-    model.setObjective(
-        x * x + 2 * x * y + 3 * y * y + 4 * x + 5,
-        GRB.MINIMIZE,
-    )
+    model.setObjective(4 * x + 5, GRB.MINIMIZE)
     model.addQConstr(x * x + x * y + y <= 7, name="quadratic_row")
 
     mps_path = tmp_path / "quadratic.mps"
@@ -233,10 +230,7 @@ def test_quadratic_mps_round_trip(tmp_path):
     assert sorted(
         (term["var"], term["coef"]) for term in objective["linear"]
     ) == [("x", 4.0)]
-    assert sorted(
-        (term["var1"], term["var2"], term["coef"])
-        for term in objective["quadratic"]
-    ) == [("x", "x", 1.0), ("x", "y", 2.0), ("y", "y", 3.0)]
+    assert objective["quadratic"] == []
     assert constraint["lower"] is None
     assert constraint["upper"] == pytest.approx(7)
     assert _normalized_constraint(constraint)["linear"] == [("y", 1.0)]
@@ -244,6 +238,20 @@ def test_quadratic_mps_round_trip(tmp_path):
         ("x", "x", 1.0),
         ("x", "y", 1.0),
     ]
+
+
+def test_quadratic_objective_is_rejected(tmp_path):
+    model = gp.Model("quadratic_objective")
+    model.Params.OutputFlag = 0
+    x = model.addVar(name="x")
+    model.setObjective(x * x + x, GRB.MINIMIZE)
+
+    mps_path = tmp_path / "quadratic_objective.mps"
+    model.write(str(mps_path))
+    model.dispose()
+
+    with pytest.raises(ValueError, match="quadratic objectives are not supported"):
+        mps_to_json(str(mps_path), str(tmp_path / "quadratic_objective.json"))
 
 
 def test_mps_variable_types_bounds_and_objective_sense(tmp_path):
