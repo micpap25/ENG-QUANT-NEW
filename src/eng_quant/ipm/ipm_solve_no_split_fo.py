@@ -35,13 +35,13 @@ except ImportError:
 
 # Solve a GasNet problem in a relaxed LP form
 def ipm_solve_no_split_fo(f_name: str = "linear_approx.json",
-                            xi: float = 1 - 5e-8, omega: float = 1e4, epsilon: float = 1e-8,
+                            xi: float = 1 - 5e-8, omega: float = 1e6, epsilon: float = 1e-8,
                             infeas_factor: float = 1000.0, sym_neighborhood: bool = True,
                             zeta_n: float = 1e-2, zeta_r: float = .3,
                             alpha_sched: list[float] = [.9, .7, .5, .3, .1, .01], alpha_min: float = 1e-3,
-                            saund_tom: bool = False, saund_tom_factor: float = 1e-16,
+                            saund_tom: bool = True, saund_tom_factor: float = 1e-8,
                             symmetric_scaling: bool = True, omega_bound: bool = True,
-                            sparse: bool = False, classic_ilu: bool = False, qsim: bool = False,
+                            sparse: bool = True, classic_ilu: bool = False, qsim: bool = True,
                             refinement_iters: int = 10, ir_rtol: float = 1e-6,
                             ilu_drop_tol: float = 1e-6,
                             backend_name: str = "emulated",
@@ -251,14 +251,14 @@ def ipm_solve_no_split_fo(f_name: str = "linear_approx.json",
             qrhs_padded = rhs_pre_padded
 
             if verbose:
-                print(f"Cond no before precond: {np.linalg.cond(lhs)}")
+                print(f"Cond no before precond: {np.linalg.cond(lhs_dense)}")
                 print(f"Cond no after precond: {np.linalg.cond(lhs_pre)}")
 
-                np.savetxt(f"drawings/input_lhs_{iteration}.csv", lhs, delimiter=",")
-                np.savetxt(f"drawings/input_rhs_{iteration}.csv", rhs, delimiter=",")
+                # np.savetxt(f"drawings/input_lhs_{iteration}.csv", lhs, delimiter=",")
+                # np.savetxt(f"drawings/input_rhs_{iteration}.csv", rhs, delimiter=",")
 
-                np.savetxt(f"drawings/output_lhs_{iteration}.csv", qlhs_padded, delimiter=",")
-                np.savetxt(f"drawings/output_rhs_{iteration}.csv", qrhs_padded, delimiter=",")
+                # np.savetxt(f"drawings/output_lhs_{iteration}.csv", qlhs_padded, delimiter=",")
+                # np.savetxt(f"drawings/output_rhs_{iteration}.csv", qrhs_padded, delimiter=",")
 
 
             prob = LinearSystemProblem.from_matrix(qlhs_padded, qrhs_padded)

@@ -35,13 +35,13 @@ except ImportError:
 
 # Solve a GasNet problem in a relaxed LP form
 def ipm_solve_no_split(f_name: str = "linear_approx.json", beta: float = .1,
-                        xi: float = 1 - 5e-8, omega: float = 1e4, epsilon: float = 1e-8,
+                        xi: float = 1 - 5e-8, omega: float = 1e6, epsilon: float = 1e-8,
                         infeas_factor: float = 1000.0, sym_neighborhood: bool = True,
                         zeta_n: float = 1e-2, zeta_r: float = .3,
                         alpha_sched: list[float] = [.9, .7, .5, .3, .1, .01], alpha_min: float = 1e-3,
-                        saund_tom: bool = True, saund_tom_factor: float = 1e-8,
+                        saund_tom: bool = False, saund_tom_factor: float = 1e-8,
                         symmetric_scaling: bool = True, omega_bound: bool = True, 
-                        sparse: bool = False, classic_ilu: bool = False, qsim: bool = True, 
+                        sparse: bool = True, classic_ilu: bool = False, qsim: bool = True, 
                         refinement_iters: int = 10, ir_rtol: float = 1e-6,
                         ilu_drop_tol: float = 1e-6,
                         quantum_ilu_preconditioning: bool = False, backend_name: str = "emulated",
@@ -395,7 +395,6 @@ def ipm_solve_no_split(f_name: str = "linear_approx.json", beta: float = .1,
 
         # Recover the steps
         Adelta_x = A @ delta_x
-        Gdelta_x = G @ delta_x
 
         delta_z1 = b - Ax - z1 - Adelta_x
         delta_z2 = u - x - z2 - delta_x
