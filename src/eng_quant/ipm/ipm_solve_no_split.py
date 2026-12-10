@@ -39,7 +39,7 @@ def ipm_solve_no_split(f_name: str = "linear_approx.json", beta: float = .1,
                         infeas_factor: float = 1000.0, sym_neighborhood: bool = True,
                         zeta_n: float = 1e-2, zeta_r: float = .3,
                         alpha_sched: list[float] = [.9, .7, .5, .3, .1, .01], alpha_min: float = 1e-3,
-                        saund_tom: bool = False, saund_tom_factor: float = 1e-16,
+                        saund_tom: bool = True, saund_tom_factor: float = 1e-8,
                         symmetric_scaling: bool = True, omega_bound: bool = True, 
                         sparse: bool = False, classic_ilu: bool = False, qsim: bool = True, 
                         refinement_iters: int = 10, ir_rtol: float = 1e-6,
@@ -150,11 +150,11 @@ def ipm_solve_no_split(f_name: str = "linear_approx.json", beta: float = .1,
         u_x = u - x
 
         r_p_norm = np.linalg.norm(
-            A.T @ y + G.T @ w + q - lam + c
+            A.T @ y + G.T @ w + q - lam + c + saund_tom_factor * x
         )
         r_d_norm = np.linalg.norm(np.concat((
             A @ x + z1 - b,
-            Gx - h,
+            Gx - h - saund_tom_factor * w,
             x + z2 - u,
             -x + z3
         )))
@@ -176,14 +176,9 @@ def ipm_solve_no_split(f_name: str = "linear_approx.json", beta: float = .1,
         z2_1 = np.reciprocal(z2)
         z3_1 = np.reciprocal(z3)
 
-        if saund_tom:
-            yz1_1 = 1 / (z1 * y_1 + saund_tom_factor)
-            qz2_1 = 1 / (z2 * q_1 + saund_tom_factor)
-            lamz3_1 = 1 / (z3 * lam_1 + saund_tom_factor)
-        else:
-            yz1_1 = y * z1_1
-            qz2_1 = q * z2_1
-            lamz3_1 = lam * z3_1
+        yz1_1 = y * z1_1
+        qz2_1 = q * z2_1
+        lamz3_1 = lam * z3_1
 
         if sparse:
             ATZ1_1Y = A.T.multiply(yz1_1)
@@ -204,28 +199,20 @@ def ipm_solve_no_split(f_name: str = "linear_approx.json", beta: float = .1,
         r_cent = A.T @ z1_1 + z2_1 - z3_1
 
         r = r_aff - mu * r_cent
+        r -= saund_tom_factor * x
+        h_Gx += saund_tom_factor * w
 
         if sparse:
-            if saund_tom:
-                K = scipy.sparse.bmat(
-                    [[M + saund_tom_factor * scipy.sparse.eye(n, format="csc"), G.T],
-                    [G, -saund_tom_factor * scipy.sparse.eye(e_bar, format="csc")]], format="csc"
-                )
-            else:
-                K = scipy.sparse.bmat(
-                    [[M, G.T], [G, None]], format="csc"
-                )
+            K = scipy.sparse.bmat(
+                [[M + saund_tom_factor * scipy.sparse.eye(n, format="csc"), G.T],
+                 [G, -saund_tom_factor * scipy.sparse.eye(e_bar, format="csc")]],
+                format="csc",
+            )
         else:
-            if saund_tom:
-                K = np.block([
-                    [M + saund_tom_factor * np.eye(n, n), G.T],
-                    [G, -saund_tom_factor * np.eye(e_bar, e_bar)],
-                ])
-            else:
-                K = np.block([
-                    [M, G.T],
-                    [G, np.zeros((e_bar, e_bar))],
-                ])
+            K = np.block([
+                [M + saund_tom_factor * np.eye(n, n), G.T],
+                [G, -saund_tom_factor * np.eye(e_bar, e_bar)],
+            ])
         rhs = np.concat((r, h_Gx))
 
         # Apply matching row/column scaling to balance the KKT system.
@@ -399,6 +386,10 @@ def ipm_solve_no_split(f_name: str = "linear_approx.json", beta: float = .1,
                 )
 
         solution = symmetric_scale * solution
+        if not np.all(np.isfinite(solution)):
+            raise FloatingPointError(
+                f"The linear solve returned non-finite values at iteration {iteration}."
+            )
         delta_x = solution[:n]
         delta_w = solution[n:]
 
@@ -414,6 +405,7 @@ def ipm_solve_no_split(f_name: str = "linear_approx.json", beta: float = .1,
         delta_q = (-q * delta_z2 + mu) * z2_1 - q
         delta_lam = c + ATy + GTw + q - lam \
             + A.T @ delta_y + G.T @ delta_w + delta_q
+        delta_lam += saund_tom_factor * (x + delta_x)
 
         # Bad code for comparison
         # delta_y = (y * (Ax + Adelta_x - b) + mu) / z1
@@ -487,6 +479,7 @@ def ipm_solve_no_split(f_name: str = "linear_approx.json", beta: float = .1,
             # The primal residual should fall with the complementarity gap
             r_p_alpha_norm = np.linalg.norm(
                 A.T @ y_alpha + G.T @ w_alpha + q_alpha - lam_alpha + c
+                + saund_tom_factor * x_alpha
             )
 
             # print(f"r_p_alpha_norm / r_p_norm: {r_p_alpha_norm / r_p_norm}")
@@ -504,10 +497,9 @@ def ipm_solve_no_split(f_name: str = "linear_approx.json", beta: float = .1,
                 continue
 
             # The dual residual should fall with the complementarity gap
-            Gx_alpha = G @ x_alpha
             r_d_alpha_norm = np.linalg.norm(np.concat((
                 A @ x_alpha + z1_alpha - b,
-                Gx_alpha - h,
+                G @ x_alpha - h - saund_tom_factor * w_alpha,
                 x_alpha + z2_alpha - u,
                 -x_alpha + z3_alpha
             )))
@@ -571,11 +563,11 @@ def ipm_solve_no_split(f_name: str = "linear_approx.json", beta: float = .1,
             print(f"{'Dual objective:':25}{dual_obj:<15.8e}")
             print()
             print(f"{'Norm of Primal residual:':25}{np.linalg.norm(
-                A.T @ y + G.T @ w + q - lam + c
+                A.T @ y + G.T @ w + q - lam + c + saund_tom_factor * x
             ):<8.2e}")
             print(f"{'Norm of Dual residual:':25}{np.linalg.norm(np.concat((
                     A @ x + z1 - b,
-                    Gx - h,
+                    Gx - h - saund_tom_factor * w,
                     x + z2 - u,
                     -x + z3
                 ))):<8.2e}")
@@ -594,11 +586,11 @@ def ipm_solve_no_split(f_name: str = "linear_approx.json", beta: float = .1,
     print(f"{'Dual objective:':25}{dual_obj:<15.8e}")
     print()
     print(f"{'Norm of Primal residual:':25}{np.linalg.norm(
-        A.T @ y + G.T @ w + q - lam + c
+        A.T @ y + G.T @ w + q - lam + c + saund_tom_factor * x
     ):<8.2e}")
     print(f"{'Norm of Dual residual:':25}{np.linalg.norm(np.concat((
             A @ x + z1 - b,
-            Gx - h,
+            Gx - h - saund_tom_factor * w,
             x + z2 - u,
             -x + z3
         ))):<8.2e}")

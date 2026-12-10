@@ -28,7 +28,6 @@ def ipm_solve_fo(f_name: str = "linear_approx.json",
                             scaling_tau: bool = False,
                             epsilon: float = 1e-8, zeta_n: float = 5e-2, zeta_r: float = .5,
                             alpha_sched: list[float] = [.9, .7, .5, .3, .1, .01], alpha_min: float = 1e-3,
-                            saund_tom: bool = False, saund_tom_factor: float = 1e-16,
                             sparse: bool = True, qsim: bool = False,
                             classic_ilu: bool = False, refinement_iters: int = 3,
                             ir_rtol: float = 1e-6, ilu_drop_tol: float = 1e-4,
@@ -84,9 +83,6 @@ def ipm_solve_fo(f_name: str = "linear_approx.json",
     #     A = scipy.sparse.csc_array(A)
     #     G = scipy.sparse.csc_array(G)
     
-    if not saund_tom:
-        saund_tom_factor = 0
-
     i_bar = len(b)
     e_bar = len(h)
     n = len(c) # Number of variables
@@ -161,18 +157,11 @@ def ipm_solve_fo(f_name: str = "linear_approx.json",
         z4_1 = np.reciprocal(z4)
         z5_1 = np.reciprocal(z5)
 
-        if saund_tom:
-            yz1_1 = 1 / (z1 * y_1 + saund_tom_factor)
-            w1z2_1 = 1 / (z2 * w1_1 + saund_tom_factor)
-            w2z3_1 = 1 / (z3 * w2_1 + saund_tom_factor)
-            qz4_1 = 1 / (z4 * q_1 + saund_tom_factor)
-            lamz5_1 = 1 / (z5 * lam_1 + saund_tom_factor)
-        else:
-            yz1_1 = y * z1_1
-            w1z2_1 = w1 * z2_1
-            w2z3_1 = w2 * z3_1
-            qz4_1 = q * z4_1
-            lamz5_1 = lam * z5_1
+        yz1_1 = y * z1_1
+        w1z2_1 = w1 * z2_1
+        w2z3_1 = w2 * z3_1
+        qz4_1 = q * z4_1
+        lamz5_1 = lam * z5_1
 
         if sparse:
             ATZ1_1Y = A.T.multiply(yz1_1)
@@ -192,11 +181,6 @@ def ipm_solve_fo(f_name: str = "linear_approx.json",
             M = (ATZ1_1Y @ A + GTZ_1W @ G
                  + np.diag(qz4_1 + lamz5_1))
 
-        if saund_tom:
-            if sparse:
-                M = M + saund_tom_factor * scipy.sparse.eye(n, format="csc")
-            else:
-                M = M + saund_tom_factor * np.eye(n)
         # Reuse the Newton block for affine and centering directions.
         if sparse:
             lhs = scipy.sparse.block_diag((M, M), format="csc")
@@ -345,6 +329,10 @@ def ipm_solve_fo(f_name: str = "linear_approx.json",
             solution = np.linalg.solve(lhs, rhs)
 
         solution = symmetric_scale * solution
+        if not np.all(np.isfinite(solution)):
+            raise FloatingPointError(
+                f"The linear solve returned non-finite values at iteration {iteration}."
+            )
         delta_x_aff = solution[:n]
         delta_x_cent = solution[n:2 * n]
 
@@ -358,7 +346,7 @@ def ipm_solve_fo(f_name: str = "linear_approx.json",
         delta_z4_aff = u - x - z4 - delta_x_aff
         delta_z5_aff = x - z5 + delta_x_aff
 
-        delta_y_aff = -y * z1_1 * delta_z1_aff  - y
+        delta_y_aff = -y * z1_1 * delta_z1_aff - y
         delta_w1_aff = -w1 * z2_1 * delta_z2_aff - w1
         delta_w2_aff = -w2 * z3_1 * delta_z3_aff - w2
         delta_q_aff = -q * z4_1 * delta_z4_aff - q

@@ -24,7 +24,9 @@ heuristic; it is not a proof of infeasibility.
 Linear-system and quantum options
 ---------------------------------
 ``sparse`` selects sparse matrix operations. ``saund_tom`` adds a small
-regularization to the Newton system; ``saund_tom_factor`` sets its magnitude.
+regularization to the no-split Newton system; ``saund_tom_factor`` sets its
+magnitude. The ``saund_tom`` and ``saund_tom_factor`` options apply
+to no-split solvers only.
 ``classic_ilu`` enables classical incomplete-factorization preconditioning.
 ``ilu_drop_tol`` controls the entries discarded during
 factorization, and ``refinement_iters`` limits iterative-refinement steps.
