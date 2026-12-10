@@ -587,8 +587,9 @@ def ipm_solve_no_split_fo(f_name: str = "linear_approx.json",
             print()
 
     run_time = time.time() - start_time
-    primal_obj = np.dot(b, y) + np.dot(h, w) + np.dot(u, q) - const
-    dual_obj = np.dot(-c, x) - const  # pylint: disable=invalid-unary-operand-type
+    regularization = 0.5 * saund_tom_factor * (np.dot(x, x) + np.dot(w, w))
+    primal_obj = np.dot(b, y) + np.dot(h, w) + np.dot(u, q) - const + regularization
+    dual_obj = np.dot(-c, x) - const - regularization  # pylint: disable=invalid-unary-operand-type
     r_c = np.dot(y, z1) + np.dot(q, z2) + np.dot(lam, z3)
     print(f"The algorithm stopped after {iteration:d} iterations in {run_time:.2f} seconds.")
     print()
