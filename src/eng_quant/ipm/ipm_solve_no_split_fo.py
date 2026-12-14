@@ -43,7 +43,7 @@ def ipm_solve_no_split_fo(f_name: str = "linear_approx.json",
                             symmetric_scaling: bool = True, omega_bound: bool = True,
                             sparse: bool = True, classic_ilu: bool = False, qsim: bool = True,
                             refinement_iters: int = 10, ir_rtol: float = 1e-6,
-                            ilu_drop_tol: float = 1e-6,
+                            shots: int = 0, ilu_drop_tol: float = 1e-6,
                             backend_name: str = "emulated",
                             dalzell_inversion: bool = False,
                             hadamard_readout: bool = False,
@@ -65,6 +65,10 @@ def ipm_solve_no_split_fo(f_name: str = "linear_approx.json",
         raise ValueError(
             f"Unknown backend {backend_name!r}; expected one of "
             f"{sorted(supported_backends)}."
+        )
+    if backend_name == "cudaq" and shots == 0:
+        raise ValueError(
+            f"Shots must be set to positive integer on cudaq backend "
         )
     if classic_ilu and qsim:
         raise ValueError("classic_ilu=True is incompatible with qsim=True.")
@@ -287,7 +291,7 @@ def ipm_solve_no_split_fo(f_name: str = "linear_approx.json",
                 state_prep=amplitude_encoding,
                 readout=readout,
                 backend=make_backend(backend_name),
-                config=ExecutionConfig(shots=0),
+                config=ExecutionConfig(shots=shots),
             )
 
             if verbose:

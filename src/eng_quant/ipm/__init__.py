@@ -39,12 +39,15 @@ column scaling.
 the L and U matrices and performs quantum multiplication of block encodings.
 
 ``qsim`` enables the QLSA path; ``backend_name`` selects its execution
-backend (``emulated``, ``qrisp``, or ``cudaq``). ``dalzell_inversion`` selects
-the Dalzell inversion routine instead of the default inversion algorithm,
-and ``hadamard_readout`` selects Hadamard-sign readout instead of exact
-statevector readout. ``print_qlsa_stats``, ``draw_qlsa``, and ``phys_est_qlsa``
-request logical resource summaries, circuit drawings, and physical resource estimates,
-respectively.
+backend (``emulated``, ``qrisp``, or ``cudaq``). ``shots`` selects how many times the
+final distribution will be sampled (for ``emulated`` or ``qrisp`` backend) or how many
+times the circuit will be run (for ``cudaq``) backend; when ``shots`` is 0, it uses
+the exact distribution, but it cannot be 0 for the ``cudaq`` backend.
+``dalzell_inversion`` selects the Dalzell inversion routine instead of the
+default inversion algorithm, and ``hadamard_readout`` selects Hadamard-sign readout
+instead of exact statevector readout. ``print_qlsa_stats``, ``draw_qlsa``, and
+``phys_est_qlsa`` request logical resource summaries, circuit drawings, and
+physical resource estimates, respectively.
 
 Split-formulation options
 -------------------------

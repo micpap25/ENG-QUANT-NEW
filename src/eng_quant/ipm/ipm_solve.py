@@ -28,7 +28,7 @@ def ipm_solve(f_name: str = "linear_approx.json", beta: float = .1,
                 alpha_sched: list[float] = [.9, .7, .5, .3, .1, .01], alpha_min: float = 1e-3,
                 sparse: bool = False, qsim: bool = False, classic_ilu: bool = False, 
                 refinement_iters: int = 10, ir_rtol: float = 1e-6,
-                ilu_drop_tol: float = 1e-6,
+                shots: int = 0, ilu_drop_tol: float = 1e-6,
                 omega_bound: bool = True, symmetric_scaling: bool = False,
                 sym_neighborhood: bool = True,
                 infeas_factor: float = 2.0, backend_name: str = "qrisp",
@@ -52,6 +52,10 @@ def ipm_solve(f_name: str = "linear_approx.json", beta: float = .1,
         raise ValueError(
             f"Unknown backend {backend_name!r}; expected one of "
             f"{sorted(supported_backends)}."
+        )
+    if backend_name == "cudaq" and shots == 0:
+        raise ValueError(
+            f"Shots must be set to positive integer on cudaq backend "
         )
     if classic_ilu and qsim:
         raise ValueError("classic_ilu=True is incompatible with qsim=True.")
@@ -271,10 +275,11 @@ def ipm_solve(f_name: str = "linear_approx.json", beta: float = .1,
 
             solver = QuantumLinearSolver(
                 qlsa=alg,
-                state_prep=DefaultStatePrep(),
+                encoding=enc,
+                state_prep=amplitude_encoding,
                 readout=readout,
                 backend=make_backend(backend_name),
-                config=ExecutionConfig(success_mode="rus"),
+                config=ExecutionConfig(shots=shots),
             )
 
             if verbose:
