@@ -136,13 +136,13 @@ if __name__ == "__main__":
         return np.linspace(lower, lower + ((upper - lower)/concat), num)
 
     # The number of linear constraints to use per quadratic constraint
-    K = 50
+    K = 10
 
     # Whether to do an inner or outer approximation
     OUTER_APPROXIMATION = True
 
     # File to import the quadratic model from
-    F_NAME = "GasLib-40_reform.json"
+    F_NAME = "toy.json"
 
     quadratic_lin_approx_no_surrogate(K, OUTER_APPROXIMATION, endpoints=True,
                                         f_name=F_NAME, verbose=True)

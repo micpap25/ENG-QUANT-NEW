@@ -3,6 +3,7 @@
 *.lp
 *.mps
 experiments/gurobi-*
+experiments/*.md
 __pycache__/
 .ipynb_checkpoints/
 *.pyc
