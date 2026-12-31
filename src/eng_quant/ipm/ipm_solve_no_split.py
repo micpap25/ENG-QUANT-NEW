@@ -336,6 +336,7 @@ def ipm_solve_no_split(f_name: str = "linear_approx.json", beta: float = .1,
 
             if verbose:
                 print("Right before solve")
+                start_time = time.time()
 
             # result = solver.solve(prob)
             result = Refiner(solver=solver, max_iters=refinement_iters,
@@ -348,6 +349,10 @@ def ipm_solve_no_split(f_name: str = "linear_approx.json", beta: float = .1,
                 print(
                     f"Residual norm: {residual_norm}"
                 )
+                end_time = time.time()
+                print(f"QLSA solve time: {end_time - start_time:.3f} seconds")
+                print()
+
         elif classic_ilu:
             K_csc = scipy.sparse.csc_matrix(K)
             K_ilu = scipy.sparse.linalg.spilu(

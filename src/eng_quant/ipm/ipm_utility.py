@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import time
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -40,22 +41,36 @@ def pad_matrix(matrix: np.ndarray, size: int | None = None) -> np.ndarray:
 
 def print_qlsa_stats(alg, enc, prob):
     """Print logical QLSA estimates and one-application encoding resources."""
+    total_time_start = time.time()
+
+    est_time_start = time.time()
     est = ResourceEstimator().estimate(alg, enc, prob.b, amplitude_encoding)
     print(f"Circuit depth: {est.circuit_depth}")
     print(f"Logical qubits: {est.logical_qubits}")
     print(f"Gate counts: {est.gate_counts}")
+    print(f"Total gates: {sum(est.gate_counts.values())}")
     print(f"Oracle calls: {est.oracle_calls}")
     print(f"Success probability: {est.success_probability}")
     print(f"Calls per success: {est.calls_per_success}")
     print(f"Kappa: {est.kappa}")
     print(f"Encoded kappa: {est.kappa_enc}")
     print(f"Subnormalization: {est.subnormalization}")
+    est_time_end = time.time()
+    print(f"QLSA estimation time: {est_time_end - est_time_start:.3f} seconds")
+    print()
 
+    enc_time_start = time.time()
     enc_resources = enc.resources()
     print("Matrix block encoding (one application):")
     print(f"Qubits (peak allocated): {enc_resources.qubits}")
     print(f"Depth: {enc_resources.depth}")
     print(f"Gate counts: {enc_resources.gate_counts}")
+    print(f"Total gates: {sum(enc_resources.gate_counts.values())}")
+    enc_time_end = time.time()
+    print(f"Encoding estimation time: {enc_time_end - enc_time_start:.3f} seconds")
+    total_time_end = time.time()
+    print(f"Total estimation time: {total_time_end - total_time_start:.3f} seconds")
+    print()
 
 def draw_qlsa(alg, enc, prob, iteration):
     """Save logical, gate-level, and encoding circuit diagrams for an iteration."""
