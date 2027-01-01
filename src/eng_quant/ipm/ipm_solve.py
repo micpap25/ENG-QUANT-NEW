@@ -59,10 +59,6 @@ def ipm_solve(f_name: str = "linear_approx.json", beta: float = .1,
         )
     if classic_ilu and qsim:
         raise ValueError("classic_ilu=True is incompatible with qsim=True.")
-    if backend_name != "emulated" and not qsim:
-        raise ValueError(
-            f"backend_name={backend_name!r} requires qsim=True."
-        )
     np.set_printoptions(linewidth=200)
 
     # Gurobi output pops up here because of license file
